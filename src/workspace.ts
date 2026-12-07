@@ -20,6 +20,14 @@ import {concordance} from './library/concordance.js';
 import {releaseRegister,releaseHistory} from './edition/register.js';
 
 import {reconcile} from './review/reconcile.js';
+import {present,ref} from './value.js';
+
+import {buildBundle} from './collation/alignment.js';
+import {readBundle} from './collation/model.js';
+import {collateSearch} from './collation/search.js';
+import {collateView} from './collation/view.js';
+import {collateCitation,readSlip} from './collation/citation.js';
+import {collateAdopt} from './collation/adopt.js';
 
 type Entry={args:string[];use:(input:unknown[])=>unknown};
 export const table={
@@ -54,7 +62,18 @@ export const table={
   register:{args:['台账','登记册','登记详情'],use:([desk,register,record])=>releaseRegister(readDesk(desk),register,record)},
   'release-history':{args:['登记册','版次条件'],use:([register,query])=>releaseHistory(register,query)},
   reconcile:{args:['原台账','另一份台账','合并登记'],use:([left,right,query])=>reconcile(readDesk(left),readDesk(right),query)},
-  gate:{args:['台账','人工标注','核验指标'],use:([desk,labels,policy])=>gate(readDesk(desk),labels,policy)}
+  gate:{args:['台账','人工标注','核验指标'],use:([desk,labels,policy])=>gate(readDesk(desk),labels,policy)},
+  'collate-import':{args:['抄本卷宗录入'],use:([raw])=>buildBundle(raw)},
+  'collate-find':{args:['抄本卷宗','检索条件'],use:([bundle,query])=>collateSearch(readBundle(bundle),query)},
+  'collate-view':{args:['抄本卷宗','对读条件'],use:([bundle,query])=>collateView(readBundle(bundle),query)},
+  'collate-cite':{args:['抄本卷宗','引证计划'],use:([bundle,query])=>collateCitation(readBundle(bundle),query)},
+  'collate-read':{args:['引证包','引证编号'],use:([pack,query])=>{
+    const slipPack=readSlip(pack);
+    const id=ref((query as Record<string,unknown>).id,'引证编号');
+    const item=present(new Map(slipPack.slips.map(s=>[s.id,s])),id);
+    return {bundle:slipPack.bundle,fingerprint:slipPack.fingerprint,slip:item};
+  }},
+  'collate-adopt':{args:['抄本卷宗','两级采用意见'],use:([bundle,query])=>collateAdopt(readBundle(bundle),query)}
 } satisfies Record<string,Entry>;
 export type Action=keyof typeof table;
 export function isAction(v:string):v is Action{

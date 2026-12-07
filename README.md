@@ -43,4 +43,26 @@ npm start -- publish fully-reviewed.json publication-plan.json --out history-not
 | measure、gate、regression | 按已检查的人工标注范围核对提取效果 |
 | reconcile | 合并两份已核对的同一台账并报告回单冲突 |
 
+## 抄本异文对读
+
+美术组抄录同一叶的多份抄本时，另建一份抄本卷宗（与上方作品台账相互独立）。卷宗按小节编号登记各抄本行款，工具按小节做多序列对读，沿“查找、对照、引用”三步读回原始字符。样例见 `tests/collation-fixture.ts`，端到端往返见 `tests/collation-acceptance.ts`。
+
+```sh
+npm start -- collate-import leaf.json --out bundle.json
+npm start -- collate-find bundle.json find-plan.json --out hits.json
+npm start -- collate-view bundle.json view-plan.json --out variants.json
+npm start -- collate-cite bundle.json cite-plan.json --out citation-pack.json
+npm start -- collate-read citation-pack.json read-plan.json
+npm start -- collate-adopt bundle.json adoption-plan.json --out adoption.json
+```
+
+录入规则与读法约定：
+
+- 每份卷宗含 2–5 份抄本，各抄本的小节编号与顺序必须一一对应；对应关系只在同一小节编号内建立，跨小节的重复短句即使字面相同也分别成条，不会并作同一处。
+- 检索在折叠空白后的字序列上进行：人名被拆到两行时，命中会按行拆成多个 `fragments`，分别给出两行中的原文坐标；精确模式（`mode:"exact"`）不折叠空白。
+- 缺字符号“□”只与检索词中的“□”字面相等，不会被补成任何字来凑命中；含缺字的命中标 `uncertain:true`，卷宗另列 `lacunae` 不确定片段。
+- 对读产出的异文点带 `kind`（字形、脱、衍、缺字）和 `effects`：当异文落在已登记实体名称内标 `entity`，落在否定词（未、不、无、非、莫、弗、毋）上标 `negation`，两种可读形式随 `readings` 并列交给编辑。
+- `collate-cite` 剪下可复核引证：选定抄本、与原文逐字相符的正文、引文覆盖到的关键异文（`affecting`）以及缺字片段（`uncertain`）。下一位用 `collate-read` 按编号读回选中读法和另一种原文。
+- `collate-adopt` 收初核与复核两级意见，两级须由不同人员作出；关键异文两级选择同一抄本才 `adopted`，摘要引文使用选中原文并保留另一原文；选择不一致时该说法 `suspended`，暂停进入科普说明，不产出引文。缺字或无字位置不能选为采用读法。
+
 词语识别适用于本项目已登记的关系、纪年和别名。面对缺少证据或暂时无法解析的关系，编辑可查看疑点和原文，再决定如何补充材料。
